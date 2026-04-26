@@ -1,0 +1,1146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>webs_itecreation — Scrollytelling Boilerplate</title>
+  <style>
+    /* ── RESET & ROOT ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #050507;
+      --surface:   rgba(255,255,255,0.04);
+      --border:    rgba(255,255,255,0.08);
+      --accent:    #7B6EF6;
+      --accent2:   #00FFB2;
+      --text:      #E8E8F0;
+      --muted:     rgba(232,232,240,0.4);
+      --mono:      'JetBrains Mono', 'Courier New', monospace;
+      --sans:      'PP Neue Montreal', 'Inter', sans-serif;
+      --ease:      cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html { scroll-behavior: auto; overflow: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      cursor: none;
+    }
+
+    /* ── CUSTOM CURSOR ────────────────────────────────────── */
+    #cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--accent2);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s var(--ease), width 0.3s var(--ease), height 0.3s var(--ease), opacity 0.3s;
+      mix-blend-mode: difference;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(123,110,246,0.6);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.25s var(--ease), width 0.3s var(--ease), height 0.3s var(--ease), opacity 0.3s;
+    }
+
+    /* ── CANVAS ───────────────────────────────────────────── */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── SCROLL CONTAINER ─────────────────────────────────── */
+    #scroll-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow-y: scroll;
+      scrollbar-width: none;
+    }
+    #scroll-container::-webkit-scrollbar { display: none; }
+
+    #scroll-content {
+      height: 600vh; /* 6 sections × 100vh */
+      width: 100%;
+      pointer-events: none;
+    }
+
+    /* ── GRAIN OVERLAY ────────────────────────────────────── */
+    #grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%; height: 200%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.035;
+      animation: grain 0.8s steps(1) infinite;
+    }
+    @keyframes grain {
+      0%,100%{ transform: translate(0,0) }
+      10%     { transform: translate(-2%,-3%) }
+      20%     { transform: translate(-5%, 2%) }
+      30%     { transform: translate( 3%,-4%) }
+      40%     { transform: translate(-1%, 5%) }
+      50%     { transform: translate(-4%, 1%) }
+      60%     { transform: translate( 4%, 3%) }
+      70%     { transform: translate( 2%,-5%) }
+      80%     { transform: translate(-3%, 4%) }
+      90%     { transform: translate( 5%, 1%) }
+    }
+
+    /* ── UI OVERLAY ───────────────────────────────────────── */
+    #ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* ── HEADER ───────────────────────────────────────────── */
+    #header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 40px;
+      pointer-events: all;
+    }
+    .logo {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: var(--text);
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .logo span { color: var(--accent); }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── PROGRESS INDICATOR ───────────────────────────────── */
+    #progress-nav {
+      position: fixed;
+      right: 36px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      pointer-events: all;
+    }
+    .prog-dot {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: var(--muted);
+      cursor: pointer;
+      transition: all 0.4s var(--ease);
+      position: relative;
+    }
+    .prog-dot::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-transform: uppercase;
+    }
+    .prog-dot:hover::after { opacity: 1; }
+    .prog-dot.active {
+      background: var(--accent2);
+      width: 5px; height: 5px;
+      box-shadow: 0 0 8px var(--accent2);
+    }
+
+    /* ── SCROLL PROGRESS BAR ──────────────────────────────── */
+    #progress-bar {
+      position: fixed;
+      left: 0; top: 0;
+      height: 1px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      z-index: 30;
+      transition: width 0.05s linear;
+    }
+
+    /* ── SECTIONS (2D overlays) ───────────────────────────── */
+    .scene-section {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    }
+    .scene-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-inner {
+      max-width: 860px;
+      width: 90%;
+      text-align: center;
+      padding: 40px;
+    }
+
+    /* HERO */
+    #scene-0 { justify-content: flex-start; align-items: flex-end; padding-bottom: 80px; }
+    #scene-0 .section-inner { text-align: left; max-width: 700px; }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      color: var(--accent2);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    h1.hero-title {
+      font-size: clamp(52px, 8vw, 110px);
+      font-weight: 700;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 28px;
+    }
+    h1.hero-title em {
+      font-style: normal;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(232,232,240,0.4);
+    }
+
+    .hero-sub {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+      max-width: 380px;
+    }
+
+    /* GLASS CARD ─────────────────────────────────── */
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(24px) saturate(1.6);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 40px;
+    }
+
+    h2.section-title {
+      font-size: clamp(32px, 5vw, 64px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.0;
+      margin-bottom: 20px;
+    }
+    h2.section-title span { color: var(--accent); }
+
+    .section-body {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 32px;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* METRICS ───────────────────────────────────── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .metric-cell {
+      background: var(--bg);
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .metric-val {
+      font-size: clamp(36px, 5vw, 60px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .metric-val span { color: var(--accent2); }
+    .metric-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* WORK GRID ────────────────────────────────── */
+    .work-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .work-item {
+      background: var(--bg);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .work-item::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .work-number {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .work-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+    .work-tech {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    /* CONTACT ──────────────────────────────────── */
+    .contact-email {
+      font-size: clamp(28px, 4vw, 52px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      display: block;
+      margin: 24px 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      transition: color 0.3s;
+    }
+    .contact-email:hover { color: var(--accent2); }
+
+    /* AUTOPLAY TOGGLE ──────────────────────────── */
+    #autoplay-btn {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      pointer-events: all;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 10px 24px;
+      cursor: none;
+      transition: all 0.3s var(--ease);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #autoplay-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    #autoplay-btn.playing { border-color: var(--accent2); color: var(--accent2); }
+    #autoplay-btn .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    #autoplay-btn.playing .dot {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.3; }
+    }
+
+    /* SCROLL HINT ──────────────────────────────── */
+    #scroll-hint {
+      position: fixed;
+      bottom: 36px;
+      right: 40px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 1;
+      transition: opacity 0.5s;
+    }
+    #scroll-hint.hidden { opacity: 0; }
+    .scroll-hint-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, transparent, var(--muted));
+      animation: scrollLine 1.8s ease-in-out infinite;
+    }
+    @keyframes scrollLine {
+      0%   { transform: scaleY(0); transform-origin: top; opacity:0; }
+      40%  { transform: scaleY(1); transform-origin: top; opacity:1; }
+      60%  { transform: scaleY(1); transform-origin: bottom; opacity:1; }
+      100% { transform: scaleY(0); transform-origin: bottom; opacity:0; }
+    }
+    .scroll-hint-text {
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    /* CHROMATIC ABERRATION VIGNETTE ─────────────── */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(5,5,7,0.85) 100%);
+    }
+
+    /* SCENE COUNTER ─────────────────────────────── */
+    #scene-counter {
+      position: fixed;
+      bottom: 36px;
+      left: 40px;
+      z-index: 20;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+    }
+    #scene-counter span { color: var(--text); }
+
+    /* RESPONSIVE ─────────────────────────────────── */
+    @media (max-width: 768px) {
+      #header { padding: 20px 24px; }
+      .nav-links { display: none; }
+      #progress-nav { right: 20px; }
+      #scroll-hint, #scene-counter { display: none; }
+      .metrics-grid { grid-template-columns: 1fr; }
+      .work-grid { grid-template-columns: 1fr; }
+      h1.hero-title { font-size: clamp(40px, 12vw, 72px); }
+    }
+
+    /* DEBUG OVERLAY */
+    #debug-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.85);
+      color: rgba(255, 255, 255, 0.92);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: none;
+    }
+    #debug-overlay.hidden { display: none; }
+    #debug-overlay h1 { margin: 0; font-size: 18px; }
+    #debug-overlay pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 70vh;
+      overflow: auto;
+      margin: 0;
+    }
+  </style>
+
+  <!-- Google Fonts fallback (PP Neue Montreal not available via Google) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div id="debug-overlay">
+  <h1>Debug</h1>
+  <div id="debug-status">Initializing…</div>
+  <pre id="debug-log"></pre>
+</div>
+
+<!-- CUSTOM CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- GRAIN OVERLAY (SVG turbulence) -->
+<svg id="grain" xmlns="http://www.w3.org/2000/svg">
+  <filter id="noise">
+    <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#noise)" opacity="1"/>
+</svg>
+
+<!-- VIGNETTE -->
+<div id="vignette"></div>
+
+<!-- WEBGL CANVAS -->
+<canvas id="webgl-canvas"></canvas>
+
+<!-- SCROLL CONTAINER (drives scroll progress) -->
+<div id="scroll-container">
+  <div id="scroll-content"></div>
+</div>
+
+<!-- HEADER -->
+<header id="header">
+  <div class="logo"><span>webs</span>_itecreation</div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="scrollToScene(0); return false">Home</a></li>
+    <li><a href="#" onclick="scrollToScene(2); return false">Work</a></li>
+    <li><a href="#" onclick="scrollToScene(4); return false">Contact</a></li>
+  </ul>
+</header>
+
+<!-- VERTICAL DOT NAVIGATION -->
+<nav id="progress-nav">
+  <div class="prog-dot active" data-scene="0" data-label="Hero" onclick="scrollToScene(0)"></div>
+  <div class="prog-dot" data-scene="1" data-label="About" onclick="scrollToScene(1)"></div>
+  <div class="prog-dot" data-scene="2" data-label="Metrics" onclick="scrollToScene(2)"></div>
+  <div class="prog-dot" data-scene="3" data-label="Work" onclick="scrollToScene(3)"></div>
+  <div class="prog-dot" data-scene="4" data-label="Services" onclick="scrollToScene(4)"></div>
+  <div class="prog-dot" data-scene="5" data-label="Contact" onclick="scrollToScene(5)"></div>
+</nav>
+
+<!-- SCENE COUNTER -->
+<div id="scene-counter">Scene <span id="current-scene">01</span> / 06</div>
+
+<!-- SCROLL HINT -->
+<div id="scroll-hint">
+  <div class="scroll-hint-text">Scroll</div>
+  <div class="scroll-hint-line"></div>
+</div>
+
+<!-- AUTOPLAY BUTTON -->
+<button id="autoplay-btn" onclick="toggleAutoplay()">
+  <div class="dot"></div>
+  <span id="autoplay-label">Autoplay</span>
+</button>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     2D SCENE SECTIONS (fixed overlays, toggled by scroll progress)
+     ═══════════════════════════════════════════════════════════════ -->
+
+<!-- SCENE 0 — HERO -->
+<section class="scene-section visible" id="scene-0">
+  <div class="section-inner">
+    <span class="eyebrow">Creative Studio </span>
+    <h1 class="hero-title">We craft<br><em>digital</em><br>worlds</h1>
+    <p class="hero-sub">Immersive experiences at the intersection of design, motion, and emerging technology.</p>
+  </div>
+</section>
+
+<!-- SCENE 1 — ABOUT -->
+<section class="scene-section" id="scene-1">
+  <div class="section-inner">
+    <div class="glass-card">
+      <span class="eyebrow">About</span>
+      <h2 class="section-title">We push <span>pixels</span><br>to their limit</h2>
+      <p class="section-body">A multidisciplinary team of designers and developers obsessed with the space where aesthetics and interaction collide. Every project is a new experiment.</p>
+      <div class="tag-row">
+        <div class="tag">WebGL</div>
+        <div class="tag">Three.js</div>
+        <div class="tag">React</div>
+        <div class="tag">GSAP</div>
+        <div class="tag">Figma</div>
+        <div class="tag">Motion Design</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 2 — METRICS -->
+<section class="scene-section" id="scene-2">
+  <div class="section-inner">
+    <span class="eyebrow">By the numbers</span>
+    <div class="metrics-grid">
+      <div class="metric-cell">
+        <div class="metric-val">48<span>+</span></div>
+        <div class="metric-label">Projects shipped</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-val">3<span>×</span></div>
+        <div class="metric-label">Awwwards wins</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-val">60<span>fps</span></div>
+        <div class="metric-label">Always</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 3 — WORK -->
+<section class="scene-section" id="scene-3">
+  <div class="section-inner" style="max-width:700px">
+    <span class="eyebrow">Selected work</span>
+    <div class="work-grid">
+      <div class="work-item">
+        <div class="work-number">01 / 24</div>
+        <div class="work-name">Spatial Interface</div>
+        <div class="work-tech">WebGL · R3F · GSAP</div>
+      </div>
+      <div class="work-item">
+        <div class="work-number">02 / 24</div>
+        <div class="work-name">Brand Universe</div>
+        <div class="work-tech">Three.js · Shader</div>
+      </div>
+      <div class="work-item">
+        <div class="work-number">03 / 24</div>
+        <div class="work-name">Sonic Landscapes</div>
+        <div class="work-tech">Tone.js · WebAudio</div>
+      </div>
+      <div class="work-item">
+        <div class="work-number">04 / 24</div>
+        <div class="work-name">Data Morphology</div>
+        <div class="work-tech">D3 · Canvas2D</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 4 — SERVICES -->
+<section class="scene-section" id="scene-4">
+  <div class="section-inner">
+    <div class="glass-card">
+      <span class="eyebrow">Services</span>
+      <h2 class="section-title">What we <span>build</span></h2>
+      <p class="section-body">From concept to deployment — immersive web experiences, brand identities, interactive installations, and design systems built for scale.</p>
+      <div class="tag-row">
+        <div class="tag">Scrollytelling</div>
+        <div class="tag">3D Web Experiences</div>
+        <div class="tag">Creative Direction</div>
+        <div class="tag">Design Systems</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 5 — CONTACT -->
+<section class="scene-section" id="scene-5">
+  <div class="section-inner">
+    <span class="eyebrow">Let's build something</span>
+    <a class="contact-email" href="mailto:hello@webs_itecreation">hello@webs_itecreation</a>
+    <div class="tag-row" style="justify-content:center; margin-top:24px">
+      <div class="tag">Twitter</div>
+      <div class="tag">Instagram</div>
+      <div class="tag">Dribbble</div>
+      <div class="tag">Github</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     SCRIPTS
+     ═══════════════════════════════════════════════════════ -->
+
+<!-- THREE.JS CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+/* ────────────────────────────────────────────────────────────────
+   SCROLLYTELLING ENGINE
+   • Lenis-style smooth scroll (custom, no CDN required)
+   • Scroll progress → 3D camera keyframes
+   • Raycasting hover glow
+   • Autoplay mode
+   • Custom cursor
+   ──────────────────────────────────────────────────────────────── */
+
+const debugOverlay = document.getElementById('debug-overlay');
+const debugStatus  = document.getElementById('debug-status');
+const debugLog     = document.getElementById('debug-log');
+
+function setDebugStatus(text) {
+  if (debugStatus) debugStatus.textContent = text;
+}
+
+function logDebug(msg) {
+  console.log(msg);
+  if (debugLog) debugLog.textContent += msg + '\n';
+}
+
+function hideDebug() {
+  debugOverlay?.classList.add('hidden');
+}
+
+window.onerror = (msg, src, line, col, err) => {
+  const full = `Error: ${msg} at ${src}:${line}:${col}`;
+  setDebugStatus('Error detected — see console/log below');
+  logDebug(full);
+  if (err && err.stack) logDebug(err.stack);
+  debugOverlay?.classList.remove('hidden');
+};
+
+window.addEventListener('unhandledrejection', ev => {
+  setDebugStatus('Unhandled promise rejection — see console/log below');
+  logDebug(`UnhandledRejection: ${ev.reason}`);
+  debugOverlay?.classList.remove('hidden');
+});
+
+setDebugStatus('Initializing...');
+
+// ── CONFIG ──────────────────────────────────────────────────────
+const NUM_SCENES   = 6;
+const TOTAL_SCROLL = (NUM_SCENES - 1) * window.innerHeight;
+
+// Camera keyframes: [ x, y, z, targetX, targetY, targetZ ]
+const CAM_KEYFRAMES = [
+  [  0,    0,   8,    0,  0,  0 ],   // scene 0 — hero: front facing
+  [ -3,    1,   6,    0,  0,  0 ],   // scene 1 — orbiting left
+  [  0,    3,   5,    0,  0,  0 ],   // scene 2 — top-down
+  [  3,    0,   5,    0,  0,  0 ],   // scene 3 — right drift
+  [  0,   -2,   7,    0,  0,  0 ],   // scene 4 — low angle
+  [  0,    0,  12,    0,  0,  0 ],   // scene 5 — pull back
+];
+
+// ── STATE ───────────────────────────────────────────────────────
+let scrollY      = 0;
+let scrollTarget = 0;
+let scrollEase   = 0.075; // Lenis-style lerp damping
+let RAF;
+let autoplayOn   = false;
+let autoplayDir  = 1;
+let mouseX = 0, mouseY = 0;
+let cursorX = 0, cursorY = 0;
+let ringX = 0,  ringY = 0;
+let currentScene = 0;
+
+// ── DOM REFS ────────────────────────────────────────────────────
+const scrollContainer = document.getElementById('scroll-container');
+const progressBar     = document.getElementById('progress-bar');
+const sections        = document.querySelectorAll('.scene-section');
+const dots            = document.querySelectorAll('.prog-dot');
+const sceneCounter    = document.getElementById('current-scene');
+const scrollHint      = document.getElementById('scroll-hint');
+const cursor          = document.getElementById('cursor');
+const cursorRing      = document.getElementById('cursor-ring');
+
+// ── CURSOR ──────────────────────────────────────────────────────
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+function updateCursor() {
+  cursorX += (mouseX - cursorX) * 0.18;
+  cursorY += (mouseY - cursorY) * 0.18;
+  ringX   += (mouseX - ringX)   * 0.09;
+  ringY   += (mouseY - ringY)   * 0.09;
+  cursor.style.left = cursorX + 'px';
+  cursor.style.top  = cursorY + 'px';
+  cursorRing.style.left = ringX + 'px';
+  cursorRing.style.top  = ringY + 'px';
+}
+
+// ── WEBGL SETUP ─────────────────────────────────────────────────
+const canvas   = document.getElementById('webgl-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 8);
+
+// ── LIGHTING ────────────────────────────────────────────────────
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambientLight);
+
+const pointLight1 = new THREE.PointLight(0x7B6EF6, 4, 20);
+pointLight1.position.set(3, 3, 3);
+scene.add(pointLight1);
+
+const pointLight2 = new THREE.PointLight(0x00FFB2, 2, 15);
+pointLight2.position.set(-3, -2, 2);
+scene.add(pointLight2);
+
+// ── PARTICLE FIELD ───────────────────────────────────────────────
+const PARTICLE_COUNT = 1800;
+const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+const pSizes     = new Float32Array(PARTICLE_COUNT);
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  pPositions[i * 3]     = (Math.random() - 0.5) * 22;
+  pPositions[i * 3 + 1] = (Math.random() - 0.5) * 22;
+  pPositions[i * 3 + 2] = (Math.random() - 0.5) * 22;
+  pSizes[i]             = Math.random() * 2 + 0.5;
+}
+
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+pGeo.setAttribute('size',     new THREE.BufferAttribute(pSizes, 1));
+
+const pMat = new THREE.PointsMaterial({
+  size: 0.04,
+  color: 0x7B6EF6,
+  transparent: true,
+  opacity: 0.55,
+  sizeAttenuation: true,
+});
+
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// ── CORE GEOMETRY — ICOSAHEDRON ──────────────────────────────────
+const icoGeo = new THREE.IcosahedronGeometry(1.4, 1);
+const icoMat = new THREE.MeshStandardMaterial({
+  color: 0x050507,
+  roughness: 0.1,
+  metalness: 0.9,
+  wireframe: false,
+  emissive: 0x1a0a3a,
+  emissiveIntensity: 0.3,
+});
+const ico = new THREE.Mesh(icoGeo, icoMat);
+scene.add(ico);
+
+// WIREFRAME overlay
+const wireMat = new THREE.MeshBasicMaterial({
+  color: 0x7B6EF6,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.25,
+});
+const wire = new THREE.Mesh(icoGeo, wireMat);
+ico.add(wire);
+
+// ── OUTER RING ────────────────────────────────────────────────────
+const ringGeo = new THREE.TorusGeometry(2.2, 0.005, 16, 200);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x00FFB2, transparent: true, opacity: 0.35 });
+const outerRing = new THREE.Mesh(ringGeo, ringMat);
+outerRing.rotation.x = Math.PI / 4;
+scene.add(outerRing);
+
+const ring2Geo = new THREE.TorusGeometry(2.6, 0.003, 16, 200);
+const ring2Mat = new THREE.MeshBasicMaterial({ color: 0x7B6EF6, transparent: true, opacity: 0.2 });
+const outerRing2 = new THREE.Mesh(ring2Geo, ring2Mat);
+outerRing2.rotation.y = Math.PI / 3;
+outerRing2.rotation.x = Math.PI / 6;
+scene.add(outerRing2);
+
+// ── FLOATING SPHERES ─────────────────────────────────────────────
+const floatSpheres = [];
+const sphereConfigs = [
+  { pos: [-4, 2, -2], r: 0.18, col: 0x00FFB2, speed: 0.8 },
+  { pos: [ 4, -1,-1], r: 0.14, col: 0x7B6EF6, speed: 1.1 },
+  { pos: [-2,-3, 0], r: 0.10, col: 0xffffff, speed: 0.6 },
+  { pos: [ 3, 3, -3], r: 0.22, col: 0x00FFB2, speed: 1.4 },
+  { pos: [-5, 0, 1], r: 0.08, col: 0x7B6EF6, speed: 0.9 },
+];
+sphereConfigs.forEach(cfg => {
+  const sg = new THREE.SphereGeometry(cfg.r, 12, 12);
+  const sm = new THREE.MeshStandardMaterial({
+    color: cfg.col,
+    roughness: 0.1,
+    metalness: 0.8,
+    emissive: cfg.col,
+    emissiveIntensity: 0.4,
+  });
+  const s = new THREE.Mesh(sg, sm);
+  s.position.set(...cfg.pos);
+  s.userData = { ...cfg, origin: [...cfg.pos] };
+  scene.add(s);
+  floatSpheres.push(s);
+});
+
+// ── RAYCASTER ────────────────────────────────────────────────────
+const raycaster  = new THREE.Raycaster();
+const mousePt    = new THREE.Vector2();
+let hoveredObj   = null;
+
+document.addEventListener('mousemove', e => {
+  mousePt.x = (e.clientX / window.innerWidth)  *  2 - 1;
+  mousePt.y = (e.clientY / window.innerHeight) * -2 + 1;
+});
+
+function doRaycast() {
+  raycaster.setFromCamera(mousePt, camera);
+  const hits = raycaster.intersectObjects([ico, ...floatSpheres]);
+
+  if (hits.length) {
+    const obj = hits[0].object;
+    if (obj !== hoveredObj) {
+      if (hoveredObj) restoreHover(hoveredObj);
+      applyHover(obj);
+      hoveredObj = obj;
+      cursor.style.width  = '18px';
+      cursor.style.height = '18px';
+    }
+  } else {
+    if (hoveredObj) { restoreHover(hoveredObj); hoveredObj = null; }
+    cursor.style.width  = '10px';
+    cursor.style.height = '10px';
+  }
+}
+
+function applyHover(obj) {
+  if (obj.material.emissiveIntensity !== undefined) {
+    obj.material.emissiveIntensity = 1.2;
+  }
+}
+function restoreHover(obj) {
+  if (obj.material.emissiveIntensity !== undefined) {
+    obj.material.emissiveIntensity = obj === ico ? 0.3 : 0.4;
+  }
+}
+
+// ── SMOOTH SCROLL ENGINE (Lenis-style lerp) ──────────────────────
+scrollContainer.addEventListener('scroll', () => {
+  scrollTarget = scrollContainer.scrollTop;
+  if (scrollTarget > 40) {
+    scrollHint.classList.add('hidden');
+  }
+});
+
+function lerpScroll() {
+  // Exponential lerp for weighted, premium feel
+  const diff = scrollTarget - scrollY;
+  scrollY += diff * scrollEase;
+  if (Math.abs(diff) < 0.05) scrollY = scrollTarget;
+}
+
+// ── SCENE VISIBILITY ──────────────────────────────────────────────
+function updateSections(progress) {
+  const sceneIdx = Math.floor(progress * (NUM_SCENES - 1) + 0.5);
+  const clampedIdx = Math.max(0, Math.min(NUM_SCENES - 1, sceneIdx));
+
+  if (clampedIdx !== currentScene) {
+    sections[currentScene].classList.remove('visible');
+    sections[clampedIdx].classList.add('visible');
+    currentScene = clampedIdx;
+    // Update dots
+    dots.forEach((d, i) => d.classList.toggle('active', i === clampedIdx));
+    sceneCounter.textContent = String(clampedIdx + 1).padStart(2, '0');
+  }
+}
+
+// ── CAMERA ANIMATION ─────────────────────────────────────────────
+function lerpVal(a, b, t) { return a + (b - a) * t; }
+
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+}
+
+function updateCamera(progress) {
+  const totalFrames = CAM_KEYFRAMES.length - 1;
+  const rawT        = progress * totalFrames;
+  const frameIdx    = Math.min(Math.floor(rawT), totalFrames - 1);
+  const localT      = easeInOut(rawT - frameIdx);
+
+  const a = CAM_KEYFRAMES[frameIdx];
+  const b = CAM_KEYFRAMES[Math.min(frameIdx + 1, totalFrames)];
+
+  camera.position.x = lerpVal(a[0], b[0], localT);
+  camera.position.y = lerpVal(a[1], b[1], localT);
+  camera.position.z = lerpVal(a[2], b[2], localT);
+
+  // Look target
+  const tx = lerpVal(a[3], b[3], localT);
+  const ty = lerpVal(a[4], b[4], localT);
+  const tz = lerpVal(a[5], b[5], localT);
+  camera.lookAt(tx, ty, tz);
+
+  // Subtle mouse parallax on camera
+  camera.position.x += (mousePt.x * 0.4);
+  camera.position.y += (mousePt.y * 0.3);
+}
+
+// ── AUTOPLAY ─────────────────────────────────────────────────────
+function toggleAutoplay() {
+  autoplayOn = !autoplayOn;
+  const btn   = document.getElementById('autoplay-btn');
+  const label = document.getElementById('autoplay-label');
+  btn.classList.toggle('playing', autoplayOn);
+  label.textContent = autoplayOn ? 'Pause' : 'Autoplay';
+}
+
+function handleAutoplay() {
+  if (!autoplayOn) return;
+  const maxScroll = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+  const speed = 1.2;
+
+  scrollTarget += speed * autoplayDir;
+
+  if (scrollTarget >= maxScroll) {
+    scrollTarget = maxScroll;
+    autoplayDir = -1;
+  } else if (scrollTarget <= 0) {
+    scrollTarget = 0;
+    autoplayDir = 1;
+  }
+
+  scrollContainer.scrollTop = scrollTarget;
+}
+
+// ── SCROLL TO SCENE ──────────────────────────────────────────────
+function scrollToScene(idx) {
+  const maxScroll = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+  const target    = (idx / (NUM_SCENES - 1)) * maxScroll;
+  scrollTarget    = target;
+  scrollContainer.scrollTo({ top: target, behavior: 'smooth' });
+}
+
+// ── RESIZE ───────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── MAIN LOOP ────────────────────────────────────────────────────
+let t = 0;
+function animate() {
+  RAF = requestAnimationFrame(animate);
+  t += 0.008;
+
+  handleAutoplay();
+  lerpScroll();
+
+  const maxScroll = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+  const progress  = maxScroll > 0 ? Math.max(0, Math.min(1, scrollY / maxScroll)) : 0;
+
+  // Progress bar
+  progressBar.style.width = (progress * 100) + '%';
+
+  // Camera
+  updateCamera(progress);
+
+  // Section visibility
+  updateSections(progress);
+
+  // Raycasting
+  doRaycast();
+
+  // Cursor
+  updateCursor();
+
+  // Icosahedron rotation
+  ico.rotation.x = t * 0.3;
+  ico.rotation.y = t * 0.2;
+
+  // Outer rings
+  outerRing.rotation.z  = t * 0.15;
+  outerRing2.rotation.z = -t * 0.1;
+  outerRing2.rotation.x = Math.PI / 6 + Math.sin(t * 0.5) * 0.1;
+
+  // Floating spheres
+  floatSpheres.forEach((s, i) => {
+    const cfg = s.userData;
+    s.position.x = cfg.origin[0] + Math.sin(t * cfg.speed + i) * 0.4;
+    s.position.y = cfg.origin[1] + Math.cos(t * cfg.speed * 0.7 + i) * 0.3;
+    s.position.z = cfg.origin[2] + Math.sin(t * cfg.speed * 0.5 + i * 2) * 0.2;
+  });
+
+  // Particles drift
+  particles.rotation.y = t * 0.04;
+  particles.rotation.x = t * 0.02;
+
+  // Breathing scale on ico
+  const breathe = 1 + Math.sin(t * 0.9) * 0.02;
+  ico.scale.setScalar(breathe);
+
+  // Dynamic point light color pulse
+  const hue = (t * 0.05) % 1;
+  pointLight1.position.x = Math.sin(t * 0.4) * 4;
+  pointLight1.position.y = Math.cos(t * 0.3) * 3;
+
+  renderer.render(scene, camera);
+}
+
+hideDebug();
+animate();
+</script>
+
+</body>
+</html>

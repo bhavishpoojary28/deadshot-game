@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>webs_itecreation</title>
+<style>
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06060A;--surface:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.10);
+  --accent:#7C6FF7;--accent2:#00FFA3;--text:#EEEEF5;--muted:rgba(238,238,245,0.45);
+  --ease:cubic-bezier(0.16,1,0.3,1);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Courier New',monospace;cursor:none;}
+
+/* CANVAS */
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;}
+
+/* GRAIN */
+#grain{position:fixed;inset:-50%;width:200%;height:200%;z-index:2;pointer-events:none;opacity:0.035;animation:grain .6s steps(1) infinite;}
+@keyframes grain{0%,100%{transform:translate(0,0)}16%{transform:translate(-3%,-4%)}33%{transform:translate(3%,2%)}50%{transform:translate(-2%,4%)}66%{transform:translate(4%,-2%)}83%{transform:translate(-4%,3%)}}
+
+/* VIGNETTE */
+#vig{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(6,6,10,.92) 100%);}
+
+/* PROGRESS BAR */
+#pbar{position:fixed;top:0;left:0;height:2px;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:50;}
+
+/* CURSOR */
+#cur,#cur2{position:fixed;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);}
+#cur{width:8px;height:8px;background:var(--accent2);mix-blend-mode:difference;transition:width .2s,height .2s;}
+#cur2{width:30px;height:30px;border:1px solid rgba(124,111,247,.6);}
+
+/* HEADER */
+#hdr{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:28px 44px;pointer-events:none;}
+.logo{font-size:11px;letter-spacing:.22em;text-transform:uppercase;pointer-events:all;}
+.logo b{color:var(--accent);}
+.nav{display:flex;gap:32px;list-style:none;pointer-events:all;}
+.nav a{font-size:9px;letter-spacing:.22em;color:var(--muted);text-decoration:none;text-transform:uppercase;transition:color .3s;}
+.nav a:hover{color:var(--text);}
+
+/* DOT NAV */
+#dotnav{position:fixed;right:34px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:14px;align-items:center;pointer-events:all;}
+.dot{width:4px;height:4px;border-radius:50%;background:rgba(238,238,245,.22);cursor:pointer;transition:all .35s var(--ease);position:relative;}
+.dot::after{content:attr(data-l);position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:8px;letter-spacing:.18em;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .25s;text-transform:uppercase;}
+.dot:hover::after,.dot:hover{opacity:1;}
+.dot.on{background:var(--accent2);width:6px;height:6px;box-shadow:0 0 10px var(--accent2);}
+
+/* SCENE COUNTER */
+#scnt{position:fixed;bottom:36px;left:44px;z-index:40;font-size:9px;letter-spacing:.18em;color:var(--muted);}
+#scnt b{color:var(--text);font-weight:400;}
+
+/* SCROLL HINT */
+#shint{position:fixed;bottom:36px;right:44px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .6s;}
+#shint.gone{opacity:0;}
+.shline{width:1px;height:44px;background:linear-gradient(to bottom,transparent,var(--muted));animation:sl 2s ease-in-out infinite;}
+@keyframes sl{0%{transform:scaleY(0);transform-origin:top;opacity:0}45%{transform:scaleY(1);transform-origin:top;opacity:1}55%{transform:scaleY(1);transform-origin:bottom;opacity:1}100%{transform:scaleY(0);transform-origin:bottom;opacity:0}}
+.shtxt{font-size:8px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;writing-mode:vertical-rl;}
+
+/* AUTOPLAY */
+#apbtn{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);z-index:40;background:var(--surface);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border);color:var(--muted);font-family:'Courier New',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:10px 24px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .3s;pointer-events:all;}
+#apbtn:hover,#apbtn.on{border-color:var(--accent2);color:var(--accent2);}
+#apbtn .bd{width:5px;height:5px;border-radius:50%;background:currentColor;}
+#apbtn.on .bd{animation:bp 1s infinite;}
+@keyframes bp{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* SECTIONS */
+.sec{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease);}
+.sec.vis{opacity:1;transform:translateY(0);pointer-events:all;}
+
+/* S0 HERO */
+#s0{justify-content:flex-start;align-items:flex-end;padding:0 0 96px 56px;}
+#s0 .inn{text-align:left;max-width:600px;}
+.ey{font-size:9px;letter-spacing:.4em;color:var(--accent2);text-transform:uppercase;display:block;margin-bottom:20px;}
+h1{font-size:clamp(46px,9vw,108px);font-weight:900;line-height:.88;letter-spacing:-.04em;font-family:Arial,sans-serif;margin-bottom:26px;}
+h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(238,238,245,.3);}
+.sub{font-size:12px;line-height:1.75;color:var(--muted);max-width:340px;}
+
+/* GLASS */
+.glass{background:var(--surface);backdrop-filter:blur(32px) saturate(1.4);-webkit-backdrop-filter:blur(32px) saturate(1.4);border:1px solid var(--border);padding:44px 48px;max-width:700px;width:90%;text-align:center;}
+h2{font-size:clamp(28px,4vw,56px);font-weight:900;letter-spacing:-.03em;line-height:1;font-family:Arial,sans-serif;margin-bottom:18px;}
+h2 span{color:var(--accent);}
+.bd{font-size:11px;line-height:1.8;color:var(--muted);max-width:480px;margin:0 auto 28px;}
+.tags{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.tag{font-size:8px;letter-spacing:.2em;text-transform:uppercase;padding:6px 13px;border:1px solid var(--border);color:var(--muted);}
+
+/* METRICS */
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);width:90%;max-width:680px;}
+.mc{background:var(--bg);padding:32px 20px;text-align:center;}
+.mv{font-size:clamp(32px,5vw,58px);font-weight:900;letter-spacing:-.04em;font-family:Arial,sans-serif;line-height:1;margin-bottom:8px;}
+.mv s{color:var(--accent2);text-decoration:none;}
+.ml{font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);}
+
+/* WORK */
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);width:90%;max-width:660px;}
+.wi{background:var(--bg);padding:26px 28px;text-align:left;position:relative;overflow:hidden;transition:background .3s;}
+.wi:hover{background:rgba(124,111,247,.08);}
+.wn{font-size:8px;letter-spacing:.2em;color:var(--muted);margin-bottom:10px;}
+.wt{font-size:15px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:-.01em;margin-bottom:5px;}
+.wk{font-size:8px;letter-spacing:.15em;color:var(--accent);text-transform:uppercase;}
+
+/* CONTACT */
+.cemail{font-size:clamp(20px,3vw,42px);font-weight:700;font-family:Arial,sans-serif;letter-spacing:-.02em;color:var(--text);text-decoration:none;display:block;margin:22px 0;border-bottom:1px solid var(--border);padding-bottom:22px;transition:color .3s;}
+.cemail:hover{color:var(--accent2);}
+
+@media(max-width:768px){
+  #hdr{padding:18px 20px;}.nav{display:none;}#dotnav{right:14px;}
+  #shint,#scnt{display:none;}#s0{padding:0 0 88px 20px;}
+  .mgrid{grid-template-columns:1fr;}.wgrid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+<div id="pbar"></div>
+
+<svg id="grain" xmlns="http://www.w3.org/2000/svg">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div id="vig"></div>
+<canvas id="c"></canvas>
+
+<header id="hdr">
+  <div class="logo"><b>webs</b>_itecreation</div>
+  <ul class="nav">
+    <li><a href="#" onclick="goScene(0);return false">Home</a></li>
+    <li><a href="#" onclick="goScene(2);return false">Work</a></li>
+    <li><a href="#" onclick="goScene(5);return false">Contact</a></li>
+  </ul>
+</header>
+
+<nav id="dotnav">
+  <div class="dot on"  data-l="Hero"     onclick="goScene(0)"></div>
+  <div class="dot"     data-l="About"    onclick="goScene(1)"></div>
+  <div class="dot"     data-l="Metrics"  onclick="goScene(2)"></div>
+  <div class="dot"     data-l="Work"     onclick="goScene(3)"></div>
+  <div class="dot"     data-l="Services" onclick="goScene(4)"></div>
+  <div class="dot"     data-l="Contact"  onclick="goScene(5)"></div>
+</nav>
+
+<div id="scnt">Scene <b id="scv">01</b> / 06</div>
+<div id="shint"><div class="shtxt">Scroll</div><div class="shline"></div></div>
+<button id="apbtn" onclick="toggleAP()"><div class="bd"></div><span id="aplbl">Autoplay</span></button>
+
+<!-- SCENE 0: HERO -->
+<section class="sec vis" id="s0">
+  <div class="inn">
+    <span class="ey">Creative Studio — Est. 2024</span>
+    <h1>We craft<br><em>digital</em><br>worlds</h1>
+    <p class="sub">Immersive experiences at the intersection of design, motion, and emerging technology.</p>
+  </div>
+</section>
+
+<!-- SCENE 1: ABOUT -->
+<section class="sec" id="s1">
+  <div class="glass">
+    <span class="ey">About</span>
+    <h2>We push <span>pixels</span><br>to their limit</h2>
+    <p class="bd">A multidisciplinary team obsessed with the space where aesthetics and interaction collide. Every project is a new experiment in what the web can feel like.</p>
+    <div class="tags">
+      <div class="tag">WebGL</div><div class="tag">Three.js</div><div class="tag">React</div>
+      <div class="tag">GSAP</div><div class="tag">Figma</div><div class="tag">Motion Design</div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 2: METRICS -->
+<section class="sec" id="s2">
+  <div style="text-align:center;width:90%;max-width:680px">
+    <span class="ey">By the numbers</span>
+    <div class="mgrid">
+      <div class="mc"><div class="mv">48<s>+</s></div><div class="ml">Projects shipped</div></div>
+      <div class="mc"><div class="mv">3<s>×</s></div><div class="ml">Awwwards wins</div></div>
+      <div class="mc"><div class="mv">60<s>fps</s></div><div class="ml">Always</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 3: WORK -->
+<section class="sec" id="s3">
+  <div style="text-align:center;width:90%;max-width:660px">
+    <span class="ey">Selected work</span>
+    <div class="wgrid">
+      <div class="wi"><div class="wn">01 / 24</div><div class="wt">Spatial Interface</div><div class="wk">WebGL · R3F · GSAP</div></div>
+      <div class="wi"><div class="wn">02 / 24</div><div class="wt">Brand Universe</div><div class="wk">Three.js · Shader</div></div>
+      <div class="wi"><div class="wn">03 / 24</div><div class="wt">Sonic Landscapes</div><div class="wk">Tone.js · WebAudio</div></div>
+      <div class="wi"><div class="wn">04 / 24</div><div class="wt">Data Morphology</div><div class="wk">D3 · Canvas2D</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 4: SERVICES -->
+<section class="sec" id="s4">
+  <div class="glass">
+    <span class="ey">Services</span>
+    <h2>What we <span>build</span></h2>
+    <p class="bd">From concept to deployment — immersive web experiences, brand identities, interactive installations, and design systems built for scale.</p>
+    <div class="tags">
+      <div class="tag">Scrollytelling</div><div class="tag">3D Web Experiences</div>
+      <div class="tag">Creative Direction</div><div class="tag">Design Systems</div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 5: CONTACT -->
+<section class="sec" id="s5">
+  <div class="glass" style="text-align:center">
+    <span class="ey">Let's build something</span>
+    <a class="cemail" href="mailto:hello@webs-itecreation.com">hello@webs_itecreation.com</a>
+    <div class="tags" style="justify-content:center;margin-top:20px">
+      <div class="tag">Twitter</div><div class="tag">Instagram</div>
+      <div class="tag">Dribbble</div><div class="tag">Github</div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* =====================================================
+   ZERO-DEPENDENCY 3D ENGINE
+   Pure Canvas 2D — no external libraries whatsoever.
+   Renders: icosahedron wireframe + solid faces,
+   particle field, torus rings (projected), floating orbs,
+   all with a fake perspective projection + lighting.
+===================================================== */
+
+const NS = 6;
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+
+let W = window.innerWidth, H = window.innerHeight;
+canvas.width = W; canvas.height = H;
+
+window.addEventListener('resize', () => {
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W; canvas.height = H;
+});
+
+// ── MATH UTILS ──────────────────────────────────────
+const lerp  = (a,b,t) => a+(b-a)*t;
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const eio   = t => t<.5 ? 2*t*t : -1+(4-2*t)*t;
+
+function mat4Identity(){return[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];}
+
+function rotX(a){const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0, 0,c,-s,0, 0,s,c,0, 0,0,0,1];}
+function rotY(a){const c=Math.cos(a),s=Math.sin(a);return[c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1];}
+function rotZ(a){const c=Math.cos(a),s=Math.sin(a);return[c,-s,0,0, s,c,0,0, 0,0,1,0, 0,0,0,1];}
+
+function mulMat(A,B){
+  const R=new Array(16);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    let v=0;for(let k=0;k<4;k++)v+=A[r*4+k]*B[k*4+c];
+    R[r*4+c]=v;
+  }
+  return R;
+}
+
+function applyMat(M,[x,y,z]){
+  return[M[0]*x+M[1]*y+M[2]*z+M[3], M[4]*x+M[5]*y+M[6]*z+M[7], M[8]*x+M[9]*y+M[10]*z+M[11]];
+}
+
+// Perspective project: returns [sx, sy, sz_cam] 
+function project([x,y,z], camX, camY, camZ, fov=700){
+  const dx=x-camX, dy=y-camY, dz=z-camZ;
+  const zd = dz + 0.0001;
+  return [W/2 + dx*(fov/zd), H/2 - dy*(fov/zd), zd];
+}
+
+// ── ICOSAHEDRON GEOMETRY ─────────────────────────────
+const PHI = (1+Math.sqrt(5))/2;
+const ICO_VERTS_RAW = [
+  [-1,PHI,0],[1,PHI,0],[-1,-PHI,0],[1,-PHI,0],
+  [0,-1,PHI],[0,1,PHI],[0,-1,-PHI],[0,1,-PHI],
+  [PHI,0,-1],[PHI,0,1],[-PHI,0,-1],[-PHI,0,1]
+].map(v=>{const l=Math.sqrt(v[0]**2+v[1]**2+v[2]**2);return v.map(x=>x/l*1.45);});
+
+const ICO_FACES = [
+  [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+  [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+  [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+  [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+];
+
+// ── TORUS POINTS (precomputed rings) ─────────────────
+function makeRing(R, r, segs, tubeSegs) {
+  const pts = [];
+  for(let i=0;i<segs;i++){
+    const theta = (i/segs)*Math.PI*2;
+    for(let j=0;j<tubeSegs;j++){
+      const phi = (j/tubeSegs)*Math.PI*2;
+      pts.push([
+        (R+r*Math.cos(phi))*Math.cos(theta),
+        (R+r*Math.cos(phi))*Math.sin(theta),
+        r*Math.sin(phi)
+      ]);
+    }
+  }
+  return pts;
+}
+const RING1_PTS = makeRing(2.2, 0.015, 80, 6);
+const RING2_PTS = makeRing(2.7, 0.01, 100, 6);
+const RING3_PTS = makeRing(3.15, 0.008, 120, 6);
+
+// ── PARTICLES ────────────────────────────────────────
+const PARTS = Array.from({length:1400},()=>[
+  (Math.random()-.5)*22,
+  (Math.random()-.5)*22,
+  (Math.random()-.5)*22
+]);
+
+// ── FLOATING ORBS (spheres) ──────────────────────────
+const ORBS = [
+  {ox:-4,oy:2,oz:-2,r:.18,col:'#00FFA3',sp:.75},
+  {ox:4,oy:-1,oz:-1,r:.14,col:'#7C6FF7',sp:1.05},
+  {ox:-2,oy:-3,oz:0,r:.10,col:'#ffffff',sp:.6},
+  {ox:3,oy:3,oz:-3,r:.22,col:'#00FFA3',sp:1.35},
+  {ox:-5,oy:0,oz:1,r:.08,col:'#7C6FF7',sp:.9}
+];
+
+// ── CAMERA KEYFRAMES ─────────────────────────────────
+const KF = [
+  [0,0,9],[-3,1,7],[0,3.5,6],[3,0,6],[0,-2,8],[0,0,13]
+];
+
+// ── STATE ────────────────────────────────────────────
+let progress   = 0, progTarget = 0;
+let currentSc  = 0;
+let apOn = false, apDir = 1;
+let t = 0;
+// smooth camera
+let camX=0,camY=0,camZ=9;
+let camTX=0,camTY=0,camTZ=9;
+// mouse
+let mx=0,my=0,rawMX=0,rawMY=0,curX=0,curY=0,r2X=0,r2Y=0;
+
+// ── INPUT ────────────────────────────────────────────
+window.addEventListener('wheel',e=>{
+  e.preventDefault();
+  progTarget=clamp(progTarget+e.deltaY*0.00035,0,1);
+},{passive:false});
+
+let ty0=0;
+window.addEventListener('touchstart',e=>{ty0=e.touches[0].clientY;},{passive:true});
+window.addEventListener('touchmove',e=>{
+  const dy=ty0-e.touches[0].clientY; ty0=e.touches[0].clientY;
+  progTarget=clamp(progTarget+dy*0.002,0,1);
+},{passive:true});
+
+window.addEventListener('mousemove',e=>{
+  rawMX=e.clientX;rawMY=e.clientY;
+  mx=(e.clientX/W-.5)*2;
+  my=(e.clientY/H-.5)*2;
+});
+
+// ── DOM ──────────────────────────────────────────────
+const pbar  = document.getElementById('pbar');
+const sects = document.querySelectorAll('.sec');
+const dots  = document.querySelectorAll('.dot');
+const scv   = document.getElementById('scv');
+const shint = document.getElementById('shint');
+const cur   = document.getElementById('cur');
+const cur2  = document.getElementById('cur2');
+
+function updateSections(p){
+  const idx=clamp(Math.round(p*(NS-1)),0,NS-1);
+  if(idx!==currentSc){
+    sects[currentSc].classList.remove('vis');
+    sects[idx].classList.add('vis');
+    dots[currentSc].classList.remove('on');
+    dots[idx].classList.add('on');
+    scv.textContent=String(idx+1).padStart(2,'0');
+    currentSc=idx;
+  }
+}
+
+window.goScene=i=>{progTarget=i/(NS-1);};
+window.toggleAP=()=>{
+  apOn=!apOn;
+  document.getElementById('apbtn').classList.toggle('on',apOn);
+  document.getElementById('aplbl').textContent=apOn?'Pause':'Autoplay';
+};
+
+// ── HELPERS: parse hex → [r,g,b] ─────────────────────
+function hexRGB(h){
+  const n=parseInt(h.slice(1),16);
+  return[(n>>16)&255,(n>>8)&255,n&255];
+}
+
+// ── DRAW ICOSAHEDRON ─────────────────────────────────
+function drawIco(verts, camX,camY,camZ, lightDir){
+  // Sort faces back-to-front
+  const faces = ICO_FACES.map(f=>{
+    const [a,b,c]=f;
+    const va=verts[a],vb=verts[b],vc=verts[c];
+    const cx=(va[0]+vb[0]+vc[0])/3;
+    const cy=(va[1]+vb[1]+vc[1])/3;
+    const cz=(va[2]+vb[2]+vc[2])/3;
+    const depth=(cx-camX)**2+(cy-camY)**2+(cz-camZ)**2;
+    // Normal
+    const ab=[vb[0]-va[0],vb[1]-va[1],vb[2]-va[2]];
+    const ac=[vc[0]-va[0],vc[1]-va[1],vc[2]-va[2]];
+    const nx=ab[1]*ac[2]-ab[2]*ac[1];
+    const ny=ab[2]*ac[0]-ab[0]*ac[2];
+    const nz=ab[0]*ac[1]-ab[1]*ac[0];
+    const nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+    const dot=clamp((nx/nl)*lightDir[0]+(ny/nl)*lightDir[1]+(nz/nl)*lightDir[2],0,1);
+    return{f,depth,dot,cx,cy,cz};
+  });
+  faces.sort((a,b)=>b.depth-a.depth);
+
+  faces.forEach(({f,dot})=>{
+    const [ai,bi,ci]=f;
+    const pa=project(verts[ai],camX,camY,camZ);
+    const pb=project(verts[bi],camX,camY,camZ);
+    const pc=project(verts[ci],camX,camY,camZ);
+    // Cull behind camera
+    if(pa[2]<0||pb[2]<0||pc[2]<0)return;
+
+    // Solid face
+    const shade=Math.floor(dot*60+8);
+    const accent=Math.floor(dot*40);
+    ctx.beginPath();
+    ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.lineTo(pc[0],pc[1]);ctx.closePath();
+    ctx.fillStyle=`rgb(${shade+accent},${shade},${shade+Math.floor(dot*80+18)})`;
+    ctx.fill();
+
+    // Edge
+    ctx.strokeStyle=`rgba(124,111,247,${0.15+dot*0.3})`;
+    ctx.lineWidth=0.7;
+    ctx.stroke();
+  });
+}
+
+// ── DRAW RING ────────────────────────────────────────
+function drawRing(pts, M, camX,camY,camZ, col, alpha){
+  const projected=pts.map(p=>{
+    const tp=applyMat(M,p);
+    return project(tp,camX,camY,camZ);
+  });
+
+  // Draw as small dots for performance
+  ctx.fillStyle=`rgba(${col},${alpha})`;
+  projected.forEach(([sx,sy,sz])=>{
+    if(sz<0.5)return;
+    const size=clamp(4/sz,0.3,2.5);
+    ctx.beginPath();
+    ctx.arc(sx,sy,size,0,Math.PI*2);
+    ctx.fill();
+  });
+}
+
+// ── DRAW PARTICLES ───────────────────────────────────
+function drawParticles(pRot, camX,camY,camZ){
+  ctx.fillStyle='rgba(124,111,247,0.45)';
+  PARTS.forEach(([px,py,pz])=>{
+    const tp=applyMat(pRot,[px,py,pz]);
+    const [sx,sy,sz]=project(tp,camX,camY,camZ);
+    if(sz<0.5)return;
+    const size=clamp(3/sz,0.2,1.6);
+    ctx.beginPath();
+    ctx.arc(sx,sy,size,0,Math.PI*2);
+    ctx.fill();
+  });
+}
+
+// ── DRAW ORBS ────────────────────────────────────────
+function drawOrbs(camX,camY,camZ){
+  ORBS.forEach(o=>{
+    const x=o.ox+Math.sin(t*o.sp)*0.38;
+    const y=o.oy+Math.cos(t*o.sp*.7)*0.28;
+    const z=o.oz+Math.sin(t*o.sp*.5)*0.18;
+    const [sx,sy,sz]=project([x,y,z],camX,camY,camZ);
+    if(sz<0.5)return;
+    const size=clamp(o.r*600/sz,1,28);
+    const [cr,cg,cb]=hexRGB(o.col);
+    // Glow
+    const g=ctx.createRadialGradient(sx,sy,0,sx,sy,size*2.5);
+    g.addColorStop(0,`rgba(${cr},${cg},${cb},0.9)`);
+    g.addColorStop(.4,`rgba(${cr},${cg},${cb},0.3)`);
+    g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+    ctx.beginPath();ctx.arc(sx,sy,size*2.5,0,Math.PI*2);
+    ctx.fillStyle=g;ctx.fill();
+    // Core
+    ctx.beginPath();ctx.arc(sx,sy,size,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${cr},${cg},${cb},1)`;ctx.fill();
+  });
+}
+
+// ── CURSOR ───────────────────────────────────────────
+function tickCursor(){
+  curX+=(rawMX-curX)*.18; curY+=(rawMY-curY)*.18;
+  r2X+=(rawMX-r2X)*.09;   r2Y+=(rawMY-r2Y)*.09;
+  cur.style.left=curX+'px'; cur.style.top=curY+'px';
+  cur2.style.left=r2X+'px'; cur2.style.top=r2Y+'px';
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────
+function frame(){
+  requestAnimationFrame(frame);
+  t+=.008;
+
+  // Autoplay
+  if(apOn){
+    progTarget+=0.0005*apDir;
+    if(progTarget>=1){progTarget=1;apDir=-1;}
+    if(progTarget<=0){progTarget=0;apDir=1;}
+  }
+
+  // Lerp scroll progress
+  progress+=(progTarget-progress)*.07;
+
+  // Progress bar
+  pbar.style.width=(progress*100)+'%';
+
+  // Sections
+  updateSections(progress);
+  if(progTarget>.04)shint.classList.add('gone');else shint.classList.remove('gone');
+
+  // Camera from keyframes
+  const total=KF.length-1;
+  const raw=progress*total;
+  const fi=Math.min(Math.floor(raw),total-1);
+  const lt=eio(raw-fi);
+  const A=KF[fi],B=KF[Math.min(fi+1,total)];
+  camTX=lerp(A[0],B[0],lt)+mx*0.35;
+  camTY=lerp(A[1],B[1],lt)-my*0.22;
+  camTZ=lerp(A[2],B[2],lt);
+  camX=lerp(camX,camTX,.055);
+  camY=lerp(camY,camTY,.055);
+  camZ=lerp(camZ,camTZ,.055);
+
+  // ── RENDER ───────────────────────────────────────
+  ctx.clearRect(0,0,W,H);
+
+  // Background nebula glow
+  const bx=W*.5+Math.sin(t*.18)*W*.08;
+  const by=H*.5+Math.cos(t*.13)*H*.06;
+  const bg1=ctx.createRadialGradient(bx,by,0,bx,by,W*.7);
+  bg1.addColorStop(0,'rgba(30,18,80,0.18)');
+  bg1.addColorStop(.5,'rgba(12,8,40,0.10)');
+  bg1.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=bg1;ctx.fillRect(0,0,W,H);
+
+  const bg2=ctx.createRadialGradient(W*.2,H*.6,0,W*.2,H*.6,W*.5);
+  bg2.addColorStop(0,'rgba(0,80,60,0.07)');
+  bg2.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=bg2;ctx.fillRect(0,0,W,H);
+
+  // Particle rotation matrix
+  const pRot=mulMat(rotY(t*.038),rotX(t*.018));
+
+  // Particles (behind everything)
+  drawParticles(pRot,camX,camY,camZ);
+
+  // Rings
+  const M1=mulMat(rotZ(t*.14),rotX(Math.PI*.28));
+  const M2=mulMat(mulMat(rotZ(-t*.09),rotX(Math.PI*.15+Math.sin(t*.45)*.08)),rotY(Math.PI*.35));
+  const M3=mulMat(mulMat(rotY(t*.06),rotZ(t*.04)),rotX(Math.PI*.5));
+  drawRing(RING1_PTS,M1,camX,camY,camZ,'0,255,163',0.28);
+  drawRing(RING2_PTS,M2,camX,camY,camZ,'124,111,247',0.22);
+  drawRing(RING3_PTS,M3,camX,camY,camZ,'124,111,247',0.15);
+
+  // Orbs
+  drawOrbs(camX,camY,camZ);
+
+  // Icosahedron — build world transform
+  const icoRot=mulMat(rotX(t*.28),rotY(t*.19));
+  const breathe=1+Math.sin(t*.85)*.018;
+  const icoVerts=ICO_VERTS_RAW.map(v=>{
+    const rv=applyMat(icoRot,v);
+    return[rv[0]*breathe,rv[1]*breathe,rv[2]*breathe];
+  });
+
+  // Light direction (from top-right-front, normalised)
+  const lx=Math.sin(t*.38)*4.5,ly=Math.cos(t*.28)*3.5,lz=3;
+  const ll=Math.sqrt(lx*lx+ly*ly+lz*lz);
+  const lightDir=[lx/ll,ly/ll,lz/ll];
+
+  drawIco(icoVerts,camX,camY,camZ,lightDir);
+
+  // Cursor
+  tickCursor();
+}
+
+frame();
+</script>
+</body>
+</html>

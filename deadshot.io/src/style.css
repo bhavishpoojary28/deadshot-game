@@ -1,0 +1,211 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+:root {
+  --primary: #00ff88;
+  --bg-dark: #121212;
+  --bg-overlay: rgba(18, 18, 18, 0.85);
+  --text: #ffffff;
+  --danger: #ff3333;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+body, html {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  background-color: #000;
+  color: var(--text);
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+canvas {
+  display: block;
+}
+
+/* --- HUD Elements --- */
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* Let clicks pass through */
+  z-index: 10;
+}
+
+/* Crosshair */
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  opacity: 0.8;
+  transition: transform 0.1s;
+}
+#crosshair.shooting {
+  transform: translate(-50%, -50%) scale(1.5);
+  opacity: 1;
+}
+#crosshair .line {
+  position: absolute;
+  background-color: var(--primary);
+  box-shadow: 0 0 4px rgba(0,255,136,0.6);
+}
+#crosshair .line.horizontal {
+  top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%);
+}
+#crosshair .line.vertical {
+  top: 0; left: 50%; width: 2px; height: 100%; transform: translateX(-50%);
+}
+
+/* Health */
+#health-container {
+  position: absolute;
+  bottom: 30px;
+  left: 30px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+#health-bar-bg {
+  width: 200px;
+  height: 24px;
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  position: relative;
+}
+#health-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #00ff88, #00cc6a);
+  border-radius: 12px;
+  transition: width 0.2s ease-out, background-color 0.2s;
+}
+#health-text {
+  font-size: 24px;
+  font-weight: 900;
+  text-shadow: 2px 2px 0px #000;
+}
+
+/* Ammo */
+#ammo-container {
+  position: absolute;
+  bottom: 30px;
+  right: 30px;
+}
+#ammo-text {
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--primary);
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+}
+
+/* Reload Warning */
+#reload-warning {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--danger);
+  animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+/* Damage Overlay Effect */
+#damage-overlay {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(circle, transparent 50%, rgba(255,0,0,0.4) 100%);
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+}
+#damage-overlay.active {
+  opacity: 1;
+}
+
+/* --- Menus --- */
+.overlay {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+.hidden {
+  display: none !important;
+}
+
+.menu-box {
+  background: rgba(20, 20, 20, 0.9);
+  padding: 40px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+}
+.menu-box h1 {
+  font-size: 32px;
+  margin: 0 0 20px;
+  letter-spacing: 2px;
+}
+.menu-box h1 span {
+  color: var(--primary);
+}
+
+button {
+  background: var(--primary);
+  color: #000;
+  border: none;
+  padding: 15px 30px;
+  font-size: 18px;
+  font-weight: 800;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 20px;
+  transition: transform 0.1s, box-shadow 0.2s;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0,255,136,0.5);
+}
+button:active {
+  transform: translateY(0);
+}

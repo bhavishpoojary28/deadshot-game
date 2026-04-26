@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deadshot.io Clone</title>
+  </head>
+  <body>
+    <!-- 3D Canvas Container -->
+    <div id="app"></div>
+
+    <!-- HUD Overlay -->
+    <div id="hud">
+      <!-- Crosshair -->
+      <div id="crosshair">
+        <div class="line horizontal"></div>
+        <div class="line vertical"></div>
+      </div>
+
+      <!-- Top Center: Score -->
+      <div id="score-container" style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 900; text-shadow: 2px 2px 0px #000; color: #fff;">
+        KILLS: <span id="hud-kill-count">0</span>
+      </div>
+      
+      <!-- Bottom Left: Health -->
+      <div id="health-container">
+        <div id="health-bar-bg">
+          <div id="health-bar-fill"></div>
+        </div>
+        <span id="health-text">100 HP</span>
+      </div>
+
+      <!-- Bottom Right: Ammo -->
+      <div id="ammo-container">
+        <span id="ammo-text">30 / 30</span>
+      </div>
+
+      <!-- Center: Reload Warning -->
+      <div id="reload-warning" class="hidden">PRESS R TO RELOAD</div>
+
+      <!-- Damage Overlay (Flashing Red) -->
+      <div id="damage-overlay"></div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="overlay active">
+      <div class="menu-box">
+        <h1>DEADSHOT.io <br><span>OFFLINE</span></h1>
+        <p>Instructions:</p>
+        <ul style="text-align: left; margin: 0 auto; max-width: 300px; padding-bottom: 20px;">
+          <li><strong>WASD:</strong> Move</li>
+          <li><strong>Mouse:</strong> Aim / Click to Shoot</li>
+          <li><strong>Space:</strong> Jump</li>
+          <li><strong>Shift:</strong> Sprint</li>
+          <li><strong>R:</strong> Reload</li>
+        </ul>
+        <button id="start-btn">PLAY NOW</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="game-over" class="overlay hidden">
+      <div class="menu-box">
+        <h1>WASTED</h1>
+        <p>You survived for <span id="survival-time">0</span> seconds.</p>
+        <p>Enemies Killed: <span id="kill-count">0</span></p>
+        <button id="restart-btn">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
